@@ -1,0 +1,109 @@
+{
+  "title": "FraudNova v7.1 - System Dashboard",
+  "uid": "fraudnova-main",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Transactions Per Second (TPS)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "rate(http_requests_total{job='fraudnova-transaction'}[1m])",
+          "legendFormat": "TPS"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Fraud Detection Rate",
+      "type": "gauge",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "rate(fraud_blocked_total[5m]) / rate(transactions_total[5m]) * 100",
+          "legendFormat": "Fraud %"
+        }
+      ],
+      "options": {
+        "minValue": 0,
+        "maxValue": 100
+      }
+    },
+    {
+      "id": 3,
+      "title": "API Gateway Response Time (p99)",
+      "type": "graph",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job='fraudnova-gateway'}[5m]))",
+          "legendFormat": "p99 Latency"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Blockchain Integrity Status",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "blockchain_integrity_ok",
+          "legendFormat": "Chain OK"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Voice Scam Detections",
+      "type": "graph",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "rate(voice_scam_detected_total[5m])",
+          "legendFormat": "Voice Scams/min"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Active Sessions",
+      "type": "stat",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "active_user_sessions_total",
+          "legendFormat": "Sessions"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Redis Cache Hit Rate",
+      "type": "gauge",
+      "gridPos": { "x": 0, "y": 10, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) * 100",
+          "legendFormat": "Cache Hit %"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Transaction Status Breakdown",
+      "type": "piechart",
+      "gridPos": { "x": 6, "y": 10, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "transactions_by_status_total",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    }
+  ]
+}

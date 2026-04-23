@@ -1,0 +1,201 @@
+services:
+  # ============================================================
+  # FRONTEND SERVICES
+  # ============================================================
+  
+  # User Payment App (React)
+  frontend-app:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8100
+    depends_on:
+      - gateway
+    volumes:
+      - ./frontend/src:/app/src
+
+  # Admin Dashboard (React)
+  admin-dashboard:
+    build: ./admin-dashboard
+    ports:
+      - "3001:3001"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8100
+    depends_on:
+      - gateway
+    volumes:
+      - ./admin-dashboard/src:/app/src
+
+  # ============================================================
+  # BACKEND SERVICES
+  # ============================================================
+
+  # API Gateway
+  gateway:
+    build: ./api_gateway
+    ports:
+      - "8100:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - KAFKA_BROKER=kafka:9092
+    depends_on:
+      - redis
+      - kafka
+
+  # Auth Service
+  auth:
+    build: ./auth_service
+    ports:
+      - "8101:8001"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Transaction Service
+  transaction:
+    build: ./transaction_service
+    ports:
+      - "8102:8002"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+    depends_on:
+      - postgres
+
+  # Ledger Service
+  ledger:
+    build: ./ledger_service
+    ports:
+      - "8103:8003"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+    depends_on:
+      - postgres
+
+  # Fraud Detection Engine v7.1
+  fraud_engine:
+    build: ./fraud_engine
+    ports:
+      - "8104:8004"
+    environment:
+      - VOICE_AI_ENDPOINT=http://voice-ai:8080
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./fraud_engine:/app
+
+  # PSP Adapter Service
+  psp:
+    build: ./psp_service
+    ports:
+      - "8105:8005"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+      - CELERY_BROKER=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+
+  # Reconciliation Service
+  reconciliation:
+    build: ./reconciliation_service
+    ports:
+      - "8106:8006"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+      - CELERY_BROKER=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+
+  # Device Binding Service
+  device:
+    build: ./device_service
+    ports:
+      - "8108:8008"
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+
+  # Voice AI Service (Mock - replace with real AI model)
+  voice-ai:
+    image: python:3.11-slim
+    command: python -m http.server 8080
+    ports:
+      - "8090:8080"
+
+  # Blockchain Auto-Verifier
+  blockchain-verifier:
+    build: ./blockchain
+    environment:
+      - DB_URL=postgresql://fraudnova:password@postgres/fraudnova_db
+    depends_on:
+      - postgres
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: fraudnova_db
+      POSTGRES_USER: fraudnova
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  # Kafka Message Broker
+  kafka:
+    image: apache/kafka:latest
+    ports:
+      - "9093:9092"
+    environment:
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+    depends_on:
+      - zookeeper
+
+  zookeeper:
+    image: zookeeper:3.8.1
+    ports:
+      - "2182:2181"
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  # Grafana Dashboard
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3002:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana_dashboard.json:/var/lib/grafana/dashboards/main.json
+
+volumes:
+  pg_data:
